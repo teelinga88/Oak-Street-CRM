@@ -6,6 +6,14 @@ const ACCT_COLORS=[['#E6F1FB','#0C447C'],['#E1F5EE','#085041'],['#FAEEDA','#6338
 const acctColor = n => ACCT_COLORS[(n.charCodeAt(0)+(n.charCodeAt(1)||0))%ACCT_COLORS.length];
 const initials = n => n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
 const today = () => new Date().toISOString().split('T')[0];
+
+// ── Email link preference (saved in this browser): 'default' = the computer's email app, 'gmail' = Gmail compose ──
+const EMAIL_PREF_KEY='emailClient';
+const getEmailPref=()=>{try{return localStorage.getItem(EMAIL_PREF_KEY)==='gmail'?'gmail':'default';}catch(e){return 'default';}};
+const setEmailPref=v=>{try{localStorage.setItem(EMAIL_PREF_KEY,v);}catch(e){} window.dispatchEvent(new Event('emailClientChange'));};
+function useEmailPref(){const[p,setP]=useState(getEmailPref);useEffect(()=>{const h=()=>setP(getEmailPref());window.addEventListener('emailClientChange',h);return()=>window.removeEventListener('emailClientChange',h);},[]);return p;}
+function EmailLink({addr,style,onClick}){const gm=useEmailPref()==='gmail';return <a href={gm?`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(addr)}`:`mailto:${addr}`} target={gm?'_blank':undefined} rel={gm?'noopener noreferrer':undefined} onClick={onClick} style={style}>{addr}</a>;}
+function EmailPrefSelect(){const p=useEmailPref();return <select value={p} onChange={e=>setEmailPref(e.target.value)} style={{width:'100%',fontSize:12,padding:'5px 6px',border:'0.5px solid #E5E4DF',borderRadius:6,background:'#fff',color:'#444'}}><option value="default">Default email app</option><option value="gmail">Gmail</option></select>;}
 const nowLabel = () => new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const fmtDate = d => { if(!d) return '—'; return new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); };
 const daysAgo = iso => { if(!iso) return '—'; const d=Math.floor((Date.now()-new Date(iso))/(864e5)); if(d===0)return'Today'; if(d===1)return'Yesterday'; if(d<7)return d+' days ago'; return Math.floor(d/7)+' wks ago'; };
@@ -645,6 +653,7 @@ export default function CRM(){
           <div style={{textAlign:'center',marginTop:64}}><svg width="150" height="142" viewBox="0 0 180 170" role="img" aria-label="Wrapped pallet"><ellipse cx="90" cy="160" rx="70" ry="7" fill="rgba(0,0,0,0.15)"/><rect x="25" y="140" width="18" height="15" fill="#5A3A1F"/><rect x="81" y="140" width="18" height="15" fill="#5A3A1F"/><rect x="137" y="140" width="18" height="15" fill="#5A3A1F"/><rect x="15" y="132" width="150" height="10" rx="1" fill="#8B6239" stroke="#6B4423" strokeWidth="1"/><line x1="50" y1="132" x2="50" y2="142" stroke="#6B4423" strokeWidth="1.5"/><line x1="85" y1="132" x2="85" y2="142" stroke="#6B4423" strokeWidth="1.5"/><line x1="120" y1="132" x2="120" y2="142" stroke="#6B4423" strokeWidth="1.5"/><rect x="25" y="75" width="130" height="57" rx="2" fill="#C9A063" stroke="#8B6239" strokeWidth="2"/><line x1="90" y1="75" x2="90" y2="132" stroke="#8B6239" strokeWidth="2"/><line x1="25" y1="103" x2="155" y2="103" stroke="#8B6239" strokeWidth="1.5"/><rect x="40" y="30" width="100" height="48" rx="2" fill="#C9A063" stroke="#8B6239" strokeWidth="2"/><line x1="90" y1="30" x2="90" y2="78" stroke="#8B6239" strokeWidth="2"/><line x1="40" y1="54" x2="140" y2="54" stroke="#8B6239" strokeWidth="1.5"/><rect x="105" y="108" width="22" height="13" fill="#F5F1E8" stroke="#8B6239" strokeWidth="1"/><line x1="109" y1="110" x2="109" y2="119" stroke="#8B6239" strokeWidth="1"/><line x1="113" y1="110" x2="113" y2="119" stroke="#8B6239" strokeWidth="1.5"/><line x1="117" y1="110" x2="117" y2="119" stroke="#8B6239" strokeWidth="1"/><line x1="121" y1="110" x2="121" y2="119" stroke="#8B6239" strokeWidth="1.5"/><rect x="22" y="28" width="136" height="107" fill="rgba(255,255,255,0.16)"/><line x1="30" y1="132" x2="60" y2="26" stroke="rgba(255,255,255,0.5)" strokeWidth="3"/><line x1="55" y1="132" x2="85" y2="26" stroke="rgba(255,255,255,0.5)" strokeWidth="3"/><line x1="80" y1="132" x2="110" y2="26" stroke="rgba(255,255,255,0.5)" strokeWidth="3"/><line x1="105" y1="132" x2="135" y2="26" stroke="rgba(255,255,255,0.5)" strokeWidth="3"/><line x1="130" y1="132" x2="153" y2="45" stroke="rgba(255,255,255,0.5)" strokeWidth="3"/><line x1="40" y1="130" x2="65" y2="30" stroke="rgba(255,255,255,0.75)" strokeWidth="1.5"/><line x1="95" y1="130" x2="120" y2="30" stroke="rgba(255,255,255,0.75)" strokeWidth="1.5"/><polygon points="135,32 150,28 148,42 137,44" fill="rgba(255,255,255,0.35)" stroke="rgba(255,255,255,0.5)" strokeWidth="1"/></svg></div>
         </nav>
         <div style={{padding:'10px 14px',borderTop:'0.5px solid #E5E4DF'}}>
+          <div style={{marginBottom:8}}><div style={{fontSize:11,color:'#888',marginBottom:3}}>Open email links in</div><EmailPrefSelect/></div>
           <button onClick={logout} style={{...S.btn,width:'100%',justifyContent:'center',fontSize:12,color:'#888'}}>Sign out</button>
         </div>
       </div>
@@ -847,7 +856,7 @@ export default function CRM(){
                           <div style={{fontSize:13,fontWeight:600,marginBottom:2}}>{lead.company}</div>
                           {lead.industry&&<div style={{fontSize:11,color:'#555'}}>{lead.industry}</div>}
                           <div style={{fontSize:11,color:'#555'}}>{lead.contact||''}{lead.jobTitle?` — ${lead.jobTitle}`:''}</div>
-                          {lead.email&&<a href={`mailto:${lead.email}`} onClick={e=>e.stopPropagation()} style={{fontSize:11,color:'#0C447C',textDecoration:'none',display:'block'}}>{lead.email}</a>}
+                          {lead.email&&<EmailLink addr={lead.email} onClick={e=>e.stopPropagation()} style={{fontSize:11,color:'#0C447C',textDecoration:'none',display:'block'}}/>}
                           {lead.phone&&<div style={{fontSize:11,color:'#555'}}>{formatPhone(lead.phone)}</div>}
                           {(lead.address||lead.location||lead.zip)&&<div style={{fontSize:11,color:'#aaa'}}>{[lead.address,lead.location,lead.zip].filter(Boolean).join(', ')}</div>}
                           {lead.website&&<a href={lead.website.match(/^https?:\/\//)?lead.website:`https://${lead.website}`} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} style={{fontSize:11,color:'#0C447C',textDecoration:'underline'}}>{lead.website.replace(/^https?:\/\//,'').replace(/\/$/,'')}</a>}
@@ -1128,7 +1137,7 @@ export default function CRM(){
                 </div>
                 <DetailSection title="Contact info">
                   {a.contact&&<DetailRow k="Contact" v={a.contact}/>}
-                  {a.email&&<DetailRow k="Email" v={<a href={`mailto:${a.email}`} style={{color:'#0C447C',textDecoration:'none'}}>{a.email}</a>}/>}
+                  {a.email&&<DetailRow k="Email" v={<EmailLink addr={a.email} style={{color:'#0C447C',textDecoration:'none'}}/>}/>}
                   {a.phone&&<DetailRow k="Phone" v={formatPhone(a.phone)}/>}
                   {a.address&&<DetailRow k="Address" v={a.address}/>}
                   {a.location&&<DetailRow k="Location" v={a.location}/>}
@@ -1169,7 +1178,7 @@ export default function CRM(){
                 </DetailSection>
                 <DetailSection title="Account info">
                   {(a?.contact||d.contact)&&<DetailRow k="Contact" v={a?.contact||d.contact}/>}
-                  <DetailRow k="Email" v={(a?.email||d.email)?<a href={`mailto:${a?.email||d.email}`} style={{color:'#0C447C',textDecoration:'none'}}>{a?.email||d.email}</a>:<span style={{color:'#bbb'}}>Not set — click Edit prospect to add</span>}/>
+                  <DetailRow k="Email" v={(a?.email||d.email)?<EmailLink addr={a?.email||d.email} style={{color:'#0C447C',textDecoration:'none'}}/>:<span style={{color:'#bbb'}}>Not set — click Edit prospect to add</span>}/>
                   {(a?.phone||d.phone)&&<DetailRow k="Phone" v={formatPhone(a?.phone||d.phone)}/>}
                   {a?.shipmentType&&<DetailRow k="Shipment Type" v={a.shipmentType}/>}
                   {d.address&&<DetailRow k="Address" v={d.address}/>}
@@ -1199,7 +1208,7 @@ export default function CRM(){
                 <DetailSection title="Contact info">
                   {l.contact&&<DetailRow k="Contact" v={l.contact}/>}
                   {l.jobTitle&&<DetailRow k="Job title" v={l.jobTitle}/>}
-                  {l.email&&<DetailRow k="Email" v={<a href={`mailto:${l.email}`} style={{color:'#0C447C',textDecoration:'none'}}>{l.email}</a>}/>}
+                  {l.email&&<DetailRow k="Email" v={<EmailLink addr={l.email} style={{color:'#0C447C',textDecoration:'none'}}/>}/>}
                   {l.phone&&<DetailRow k="Phone" v={formatPhone(l.phone)}/>}
                   {l.address&&<DetailRow k="Address" v={l.address}/>}
                   {l.location&&<DetailRow k="Location" v={l.location}/>}
@@ -1269,7 +1278,7 @@ export default function CRM(){
                   </div>
                   <DetailSection title="Contact info">
                     {a.contact&&<DetailRow k="Contact" v={a.contact}/>}
-                    {a.email&&<DetailRow k="Email" v={<a href={`mailto:${a.email}`} style={{color:'#0C447C',textDecoration:'none'}}>{a.email}</a>}/>}
+                    {a.email&&<DetailRow k="Email" v={<EmailLink addr={a.email} style={{color:'#0C447C',textDecoration:'none'}}/>}/>}
                     {a.phone&&<DetailRow k="Phone" v={formatPhone(a.phone)}/>}
                     {a.address&&<DetailRow k="Address" v={a.address}/>}
                     {a.location&&<DetailRow k="Location" v={a.location}/>}
@@ -1302,7 +1311,7 @@ export default function CRM(){
                 {fuStatusBadge}
                 <DetailSection title="Contact info">
                   {fuContact&&<DetailRow k="Contact" v={fuContact}/>}
-                  {fuEmail&&<DetailRow k="Email" v={<a href={`mailto:${fuEmail}`} style={{color:'#0C447C',textDecoration:'none'}}>{fuEmail}</a>}/>}
+                  {fuEmail&&<DetailRow k="Email" v={<EmailLink addr={fuEmail} style={{color:'#0C447C',textDecoration:'none'}}/>}/>}
                   {fuPhone&&<DetailRow k="Phone" v={formatPhone(fuPhone)}/>}
                   {!fuContact&&!fuEmail&&!fuPhone&&<div style={{fontSize:12,color:'#aaa',padding:'6px 0'}}>No contact info on file</div>}
                 </DetailSection>
