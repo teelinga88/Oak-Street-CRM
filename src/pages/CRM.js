@@ -21,7 +21,16 @@ const daysSince = iso => { if(!iso) return null; return Math.floor((Date.now()-n
 const isThisMonth = iso => { if(!iso) return false; const d=new Date(iso); const n=new Date(); return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth(); };
 const fmtMoney = n => { const v=Number(n)||0; return v<0 ? '-$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}) : '$'+v.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}); };
 const formatPhone = v => { const d=(v||'').replace(/\D/g,'').slice(0,10); if(d.length===0) return ''; if(d.length<4) return '('+d; if(d.length<7) return '('+d.slice(0,3)+') '+d.slice(3); return '('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6); };
-const isAtRisk = a => { const d = daysSince(a.lastShipmentDate); return d === null ? false : d >= 60; };
+const createdMs = a => { const c=a&&a.createdAt; if(!c) return null; if(typeof c.toDate==='function') return c.toDate().getTime(); if(typeof c.seconds==='number') return c.seconds*1000; const t=new Date(c).getTime(); return isNaN(t)?null:t; };
+// At risk = no shipment in 60+ days. An Active account with NO shipment date on record counts too (it hasn't
+// shipped in at least the 12 months TAI's history covers), unless it was only created in the last 60 days.
+const isAtRisk = a => {
+  const d = daysSince(a.lastShipmentDate);
+  if (d !== null) return d >= 60;
+  if (a.status !== 'Active' || (a.shipmentsThisMonth||0) > 0) return false;
+  const c = createdMs(a);
+  return c === null ? true : (Date.now()-c)/864e5 >= 60;
+};
 
 function getMonthKey(offset=0) {
   const d=new Date(); d.setMonth(d.getMonth()+offset);
@@ -737,7 +746,7 @@ export default function CRM(){
                             :<span style={{fontSize:11,color:'#888'}}>→ 0%</span>}
                           </td>
                           <td style={{padding:'10px 12px'}}>
-                            {atRisk?<span style={{fontSize:11,color:'#A32D2D',fontWeight:500}}>⚠ {daysSince(a.lastShipmentDate)}d ago</span>
+                            {atRisk?<span style={{fontSize:11,color:'#A32D2D',fontWeight:500}}>⚠ {daysSince(a.lastShipmentDate)===null?'no shipments on record':daysSince(a.lastShipmentDate)+'d ago'}</span>
                             :shipCount>0?<span style={{fontSize:13,fontWeight:600,color:'#0C447C'}}>{shipCount}</span>
                             :<span style={{fontSize:11,color:'#aaa'}}>—</span>}
                           </td>
@@ -1128,7 +1137,7 @@ export default function CRM(){
                       <div style={{fontSize:10,color:'#aaa'}}>last shipment</div>
                     </div>}
                   </div>
-                  {atRisk&&<div style={{fontSize:11,color:'#A32D2D',marginTop:6,fontWeight:500}}>No shipment in {dSince} days — follow up!</div>}
+                  {atRisk&&<div style={{fontSize:11,color:'#A32D2D',marginTop:6,fontWeight:500}}>{dSince===null?'No shipments on record — follow up!':`No shipment in ${dSince} days — follow up!`}</div>}
                 </div>
                 {nf&&<div style={{textAlign:'center',marginBottom:14}}><span style={{background:'#FAEEDA',color:'#633806',padding:'2px 10px',borderRadius:20,fontSize:11,fontWeight:500}}>🕐 Follow-up due {fmtDate(nf.dueDate)}</span></div>}
                 <div style={{display:'flex',flexDirection:'column',gap:8,marginBottom:14}}>
@@ -1274,7 +1283,7 @@ export default function CRM(){
                         <div style={{fontSize:10,color:'#aaa'}}>last shipment</div>
                       </div>}
                     </div>
-                    {atRisk&&<div style={{fontSize:11,color:'#A32D2D',marginTop:6,fontWeight:500}}>No shipment in {dSince} days — follow up!</div>}
+                    {atRisk&&<div style={{fontSize:11,color:'#A32D2D',marginTop:6,fontWeight:500}}>{dSince===null?'No shipments on record — follow up!':`No shipment in ${dSince} days — follow up!`}</div>}
                   </div>
                   <DetailSection title="Contact info">
                     {a.contact&&<DetailRow k="Contact" v={a.contact}/>}
