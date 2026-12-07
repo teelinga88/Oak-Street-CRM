@@ -8,6 +8,10 @@ const initials = n => n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(
 const today = () => new Date().toISOString().split('T')[0];
 
 // ── Email link preference (saved in this browser): 'default' = the computer's email app, 'gmail' = Gmail compose ──
+// Merge activity lists (newest first), dropping exact duplicates so a note logged in two places only shows once.
+const mergeActs=(...lists)=>{const seen=new Set();const out=[];lists.forEach(l=>(l||[]).forEach(a=>{const k=(a.text||'')+'|'+(a.time||'');if(!seen.has(k)){seen.add(k);out.push(a);}}));return out;};
+// Loose company-name key (ignores case, punctuation and LLC/Inc-type endings) to find the customer account for a prospect.
+const acctKey=n=>(n||'').toLowerCase().replace(/&/g,' and ').replace(/[.,'"()]/g,'').replace(/-/g,' ').replace(/\s+/g,' ').trim().replace(/( (llc|inc|incorporated|corp|corporation|co|company|ltd|limited|group|holdings|enterprises))+$/,'');
 const EMAIL_PREF_KEY='emailClient';
 const getEmailPref=()=>{try{return localStorage.getItem(EMAIL_PREF_KEY)==='gmail'?'gmail':'default';}catch(e){return 'default';}};
 const setEmailPref=v=>{try{localStorage.setItem(EMAIL_PREF_KEY,v);}catch(e){} window.dispatchEvent(new Event('emailClientChange'));};
@@ -453,14 +457,14 @@ export default function CRM(){
     const wonAt=new Date().toISOString();
     if(accountId){
       const acct=accounts.find(a=>a.id===accountId);
-      const activities=[{text:'🎉 Closed Won — converted from pipeline',time:nowLabel()},...(acct?.activities||[])];
+      const activities=mergeActs([{text:'🎉 Closed Won — converted from pipeline',time:nowLabel()}],deal.activities,acct?.activities);
       await updateAccount(accountId,{status:'Active',activities,wonAt});
     }else{
       const newAcct=await addAccount({
         name:deal.account,industry:'',location:deal.location||'',status:'Active',
         contact:deal.contact||'',email:deal.email||'',phone:deal.phone||'',
         rep:deal.rep||viewAsRep,shipmentType:'',commodity:'',notes:'',wonAt,
-        activities:[{text:'🎉 Closed Won — converted from pipeline',time:nowLabel()}],
+        activities:mergeActs([{text:'🎉 Closed Won — converted from pipeline',time:nowLabel()}],deal.activities),
       });
       accountId=newAcct.id;
     }
@@ -497,16 +501,22 @@ export default function CRM(){
   async function saveLog(){
     if(!logState.text?.trim()){showToast('Description required');return;}
     const entry={text:`[${logState.type}] ${logState.text.trim()}`,time:nowLabel()};
-    if(logState.accountId){
-      const a=accounts.find(x=>x.id===logState.accountId);if(!a)return;
-      await updateAccount(a.id,{activities:[entry,...(a.activities||[])],lastContact:new Date().toISOString()});
-    }else if(logState.dealId){
-      // No linked Account yet (still just a prospect) — log against the deal itself.
-      const d=deals.find(x=>x.id===logState.dealId);if(!d)return;
-      await updateDeal(d.id,{activities:[entry,...(d.activities||[])]});
-    }else return;
+    const fu=logState.followupId?followups.find(x=>x.id===logState.followupId):null;
+    const dealId=logState.dealId||fu?.dealId||null;
+    const d=dealId?deals.find(x=>x.id===dealId):null;
+    let a=null;
+    const acctId=logState.accountId||fu?.accountId||d?.accountId||null;
+    if(acctId)a=accounts.find(x=>x.id===acctId)||null;
+    // A follow-up on a prospect that is ALSO an existing customer account: log it on the account too.
+    if(!a&&d){const k=acctKey(d.account);if(k)a=accounts.find(x=>acctKey(x.name)===k)||null;}
+    if(!a&&!d){showToast("Couldn't find the account or prospect for this follow-up. Nothing was saved.");return;}
+    try{
+      // Save on the account (permanent customer history) AND on the prospect if there is one.
+      if(a)await updateAccount(a.id,{activities:mergeActs([entry],a.activities),lastContact:new Date().toISOString()});
+      if(d)await updateDeal(d.id,{activities:mergeActs([entry],d.activities)});
+    }catch(err){showToast('Could not save the note: '+(err.message||'unknown error'));return;}
     if(logState.followupId)await updateFollowup(logState.followupId,{done:true,completedAt:today()});
-    setModal(null);showToast('Activity logged!');
+    setModal(null);showToast(a&&d?'Activity logged on the account and prospect!':'Activity logged!');
   }
 
   const[bucketForm,setBucketForm]=useState({});
