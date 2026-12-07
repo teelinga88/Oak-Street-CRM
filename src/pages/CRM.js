@@ -16,7 +16,23 @@ const EMAIL_PREF_KEY='emailClient';
 const getEmailPref=()=>{try{return localStorage.getItem(EMAIL_PREF_KEY)==='gmail'?'gmail':'default';}catch(e){return 'default';}};
 const setEmailPref=v=>{try{localStorage.setItem(EMAIL_PREF_KEY,v);}catch(e){} window.dispatchEvent(new Event('emailClientChange'));};
 function useEmailPref(){const[p,setP]=useState(getEmailPref);useEffect(()=>{const h=()=>setP(getEmailPref());window.addEventListener('emailClientChange',h);return()=>window.removeEventListener('emailClientChange',h);},[]);return p;}
-function EmailLink({addr,style,onClick}){const gm=useEmailPref()==='gmail';return <a href={gm?`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(addr)}`:`mailto:${addr}`} target={gm?'_blank':undefined} rel={gm?'noopener noreferrer':undefined} onClick={onClick} style={style}>{addr}</a>;}
+function EmailLink({addr,style,onClick}){
+  const gm=useEmailPref()==='gmail';
+  const[copied,setCopied]=useState(false);
+  function copy(e){
+    e.preventDefault();e.stopPropagation();
+    const done=()=>{setCopied(true);setTimeout(()=>setCopied(false),1500);};
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(addr).then(done).catch(()=>{});}
+      else{const t=document.createElement('textarea');t.value=addr;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);done();}
+    }catch(err){}
+  }
+  const block=style&&style.display==='block';
+  return <span style={{display:block?'flex':'inline-flex',alignItems:'center',gap:5}}>
+    <a href={gm?`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(addr)}`:`mailto:${addr}`} target={gm?'_blank':undefined} rel={gm?'noopener noreferrer':undefined} onClick={onClick} style={{...style,display:'inline'}}>{addr}</a>
+    <button type="button" title={copied?'Copied!':'Copy email'} onClick={copy} style={{border:'1px solid #ddd',background:copied?'#E1F5EE':'#fff',color:copied?'#0F6E56':'#666',borderRadius:4,fontSize:10,lineHeight:1,padding:'2px 5px',cursor:'pointer'}}>{copied?'✓ Copied':'Copy'}</button>
+  </span>;
+}
 function EmailPrefSelect(){const p=useEmailPref();return <select value={p} onChange={e=>setEmailPref(e.target.value)} style={{width:'100%',fontSize:12,padding:'5px 6px',border:'0.5px solid #E5E4DF',borderRadius:6,background:'#fff',color:'#444'}}><option value="default">Default email app</option><option value="gmail">Gmail</option></select>;}
 const nowLabel = () => new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const fmtDate = d => { if(!d) return '—'; return new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); };
