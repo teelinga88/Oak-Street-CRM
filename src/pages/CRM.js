@@ -30,7 +30,9 @@ function EmailLink({addr,style,onClick}){
   const block=style&&style.display==='block';
   return <span style={{display:block?'flex':'inline-flex',alignItems:'center',gap:5}}>
     <a href={gm?`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(addr)}`:`mailto:${addr}`} target={gm?'_blank':undefined} rel={gm?'noopener noreferrer':undefined} onClick={onClick} style={{...style,display:'inline'}}>{addr}</a>
-    <button type="button" title={copied?'Copied!':'Copy email'} onClick={copy} style={{border:'1px solid #ddd',background:copied?'#E1F5EE':'#fff',color:copied?'#0F6E56':'#666',borderRadius:4,fontSize:10,lineHeight:1,padding:'2px 5px',cursor:'pointer'}}>{copied?'✓ Copied':'Copy'}</button>
+    <button type="button" title={copied?'Copied!':'Copy email'} aria-label="Copy email" onClick={copy} style={{border:'none',background:'transparent',color:copied?'#0F6E56':'#0C447C',padding:2,cursor:'pointer',display:'inline-flex',alignItems:'center',lineHeight:0}}>{copied
+      ?<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      :<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>}</button>
   </span>;
 }
 function EmailPrefSelect(){const p=useEmailPref();return <select value={p} onChange={e=>setEmailPref(e.target.value)} style={{width:'100%',fontSize:12,padding:'5px 6px',border:'0.5px solid #E5E4DF',borderRadius:6,background:'#fff',color:'#444'}}><option value="default">Default email app</option><option value="gmail">Gmail</option></select>;}
