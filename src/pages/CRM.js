@@ -904,7 +904,8 @@ export default function CRM(){
                           {isManager&&<button style={{...S.btn,padding:'2px 6px',fontSize:11}} title="Reassign to another rep" onClick={e=>{e.stopPropagation();openReassignModal('lead',lead.id,lead.rep);}}>👤</button>}
                         </div>
                       </div>
-                      {lead.notes?.length>0&&<div style={{fontSize:11,color:'#555',background:'#fff',borderRadius:6,padding:'5px 8px',marginBottom:8}}>{lead.notes[0].text} · {lead.notes[0].time}</div>}
+                      {lead.leadNotes&&<div style={{fontSize:11,color:'#555',background:'#FFF9E6',border:'0.5px solid #F0E2A8',borderRadius:6,padding:'5px 8px',marginBottom:6,whiteSpace:'pre-wrap'}}><span style={{fontWeight:600,color:'#7A4E00'}}>Notes: </span>{lead.leadNotes}</div>}
+                      {lead.notes?.length>0&&<div style={{fontSize:11,color:'#555',background:'#fff',borderRadius:6,padding:'5px 8px',marginBottom:8}}><span style={{fontWeight:600}}>Last attempt: </span>{lead.notes[0].text} · {lead.notes[0].time}{lead.notes.length>1&&<span style={{color:'#888'}}> (+{lead.notes.length-1} earlier)</span>}</div>}
                       <div style={{display:'flex',gap:6}} onClick={e=>e.stopPropagation()}>
                         <button style={{...S.btn,flex:1,justifyContent:'center',fontSize:11}} onClick={()=>{
                           const notes=[{text:window.prompt('Notes (optional):')||'No contact',time:nowLabel()},...(lead.notes||[])];
