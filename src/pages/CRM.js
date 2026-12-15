@@ -538,7 +538,7 @@ export default function CRM(){
   }
 
   const[bucketForm,setBucketForm]=useState({});
-  function openBucketForm(){setBucketForm({company:'',contact:'',email:'',phone:'',location:'',address:'',zip:'',industry:'',jobTitle:'',website:''});setModal({type:'addLead'});}
+  function openBucketForm(){setBucketForm({company:'',contact:'',email:'',phone:'',mobilePhone:'',hqPhone:'',location:'',address:'',zip:'',industry:'',jobTitle:'',website:''});setModal({type:'addLead'});}
   async function saveLead(){
     if(!bucketForm.company?.trim()){showToast('Company name required');return;}
     await addLead({...bucketForm,rep:viewAsRep});setModal(null);showToast('Lead added!');
@@ -557,6 +557,7 @@ export default function CRM(){
     if(!bucketForm.company?.trim()){showToast('Company name required');return;}
     await updateLead(modal.id,{
       company:bucketForm.company,contact:bucketForm.contact||'',email:bucketForm.email||'',phone:bucketForm.phone||'',
+      mobilePhone:bucketForm.mobilePhone||'',hqPhone:bucketForm.hqPhone||'',
       location:bucketForm.location||'',address:bucketForm.address||'',zip:bucketForm.zip||'',industry:bucketForm.industry||'',
       jobTitle:bucketForm.jobTitle||'',website:bucketForm.website||'',leadNotes:bucketForm.leadNotes||'',
     });
@@ -894,7 +895,9 @@ export default function CRM(){
                           {lead.industry&&<div style={{fontSize:11,color:'#555'}}>{lead.industry}</div>}
                           <div style={{fontSize:11,color:'#555'}}>{lead.contact||''}{lead.jobTitle?` — ${lead.jobTitle}`:''}</div>
                           {lead.email&&<EmailLink addr={lead.email} onClick={e=>e.stopPropagation()} style={{fontSize:11,color:'#0C447C',textDecoration:'none',display:'block'}}/>}
-                          {lead.phone&&<div style={{fontSize:11,color:'#555'}}>{formatPhone(lead.phone)}</div>}
+                          {lead.phone&&<div style={{fontSize:11,color:'#555'}}>{lead.mobilePhone||lead.hqPhone?'Direct: ':''}{formatPhone(lead.phone)}</div>}
+                          {lead.mobilePhone&&<div style={{fontSize:11,color:'#555'}}>Mobile: {formatPhone(lead.mobilePhone)}</div>}
+                          {lead.hqPhone&&<div style={{fontSize:11,color:'#555'}}>HQ: {formatPhone(lead.hqPhone)}</div>}
                           {(lead.address||lead.location||lead.zip)&&<div style={{fontSize:11,color:'#aaa'}}>{[lead.address,lead.location,lead.zip].filter(Boolean).join(', ')}</div>}
                           {lead.website&&<a href={lead.website.match(/^https?:\/\//)?lead.website:`https://${lead.website}`} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} style={{fontSize:11,color:'#0C447C',textDecoration:'underline'}}>{lead.website.replace(/^https?:\/\//,'').replace(/\/$/,'')}</a>}
                         </div>
@@ -921,7 +924,7 @@ export default function CRM(){
                           // follow-up is auto-scheduled either — reps set
                           // those manually now via "🔔 Set follow-up" on the
                           // prospect detail panel.
-                          await addDeal({account:lead.company,accountId:null,stage:'Contact Made',source:'Cold Call',rep:viewAsRep,lostReason:'',contact:lead.contact||'',email:lead.email||'',phone:lead.phone||'',location:lead.location||'',address:lead.address||'',zip:lead.zip||'',industry:lead.industry||'',jobTitle:lead.jobTitle||'',website:lead.website||'',activities:[{text:note,time:nowLabel()}]});
+                          await addDeal({account:lead.company,accountId:null,stage:'Contact Made',source:'Cold Call',rep:viewAsRep,lostReason:'',contact:lead.contact||'',email:lead.email||'',phone:lead.phone||lead.mobilePhone||lead.hqPhone||'',mobilePhone:lead.mobilePhone||'',hqPhone:lead.hqPhone||'',location:lead.location||'',address:lead.address||'',zip:lead.zip||'',industry:lead.industry||'',jobTitle:lead.jobTitle||'',website:lead.website||'',activities:[{text:note,time:nowLabel()}]});
                           showToast('Lead moved to Contact Made!');
                         }}>📞 Contacted</button>
                         <button style={{...S.btn,flex:'0 0 auto',justifyContent:'center',fontSize:11,color:'#A32D2D',padding:'0 10px'}} title="Not worth pursuing — removes this lead and keeps ZoomInfo from resurfacing this company" onClick={async()=>{
@@ -1217,7 +1220,9 @@ export default function CRM(){
                 <DetailSection title="Account info">
                   {(a?.contact||d.contact)&&<DetailRow k="Contact" v={a?.contact||d.contact}/>}
                   <DetailRow k="Email" v={(a?.email||d.email)?<EmailLink addr={a?.email||d.email} style={{color:'#0C447C',textDecoration:'none'}}/>:<span style={{color:'#bbb'}}>Not set — click Edit prospect to add</span>}/>
-                  {(a?.phone||d.phone)&&<DetailRow k="Phone" v={formatPhone(a?.phone||d.phone)}/>}
+                  {(a?.phone||d.phone)&&<DetailRow k={d.mobilePhone||d.hqPhone?'Direct':'Phone'} v={formatPhone(a?.phone||d.phone)}/>}
+                  {d.mobilePhone&&<DetailRow k="Mobile" v={formatPhone(d.mobilePhone)}/>}
+                  {d.hqPhone&&<DetailRow k="HQ" v={formatPhone(d.hqPhone)}/>}
                   {a?.shipmentType&&<DetailRow k="Shipment Type" v={a.shipmentType}/>}
                   {d.address&&<DetailRow k="Address" v={d.address}/>}
                   {(a?.location||d.location)&&<DetailRow k="Location" v={a?.location||d.location}/>}
@@ -1247,7 +1252,9 @@ export default function CRM(){
                   {l.contact&&<DetailRow k="Contact" v={l.contact}/>}
                   {l.jobTitle&&<DetailRow k="Job title" v={l.jobTitle}/>}
                   {l.email&&<DetailRow k="Email" v={<EmailLink addr={l.email} style={{color:'#0C447C',textDecoration:'none'}}/>}/>}
-                  {l.phone&&<DetailRow k="Phone" v={formatPhone(l.phone)}/>}
+                  {l.phone&&<DetailRow k={l.mobilePhone||l.hqPhone?'Direct':'Phone'} v={formatPhone(l.phone)}/>}
+                  {l.mobilePhone&&<DetailRow k="Mobile" v={formatPhone(l.mobilePhone)}/>}
+                  {l.hqPhone&&<DetailRow k="HQ" v={formatPhone(l.hqPhone)}/>}
                   {l.address&&<DetailRow k="Address" v={l.address}/>}
                   {l.location&&<DetailRow k="Location" v={l.location}/>}
                   {l.zip&&<DetailRow k="Zip" v={l.zip}/>}
@@ -1559,7 +1566,9 @@ export default function CRM(){
           <FRow label="Company name *"><input style={S.input} value={bucketForm.company||''} onChange={e=>setBucketForm({...bucketForm,company:e.target.value})} placeholder="Acme Corp" autoFocus/></FRow>
           <FRow label="Contact name"><input style={S.input} value={bucketForm.contact||''} onChange={e=>setBucketForm({...bucketForm,contact:e.target.value})} placeholder="John Smith"/></FRow>
           <FRow label="Email"><input style={S.input} type="email" value={bucketForm.email||''} onChange={e=>setBucketForm({...bucketForm,email:e.target.value})} placeholder="john@company.com"/></FRow>
-          <FRow label="Phone"><input style={S.input} value={formatPhone(bucketForm.phone||'')} onChange={e=>setBucketForm({...bucketForm,phone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+          <FRow label="Direct phone"><input style={S.input} value={formatPhone(bucketForm.phone||'')} onChange={e=>setBucketForm({...bucketForm,phone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+          <FRow label="Mobile phone"><input style={S.input} value={formatPhone(bucketForm.mobilePhone||'')} onChange={e=>setBucketForm({...bucketForm,mobilePhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+          <FRow label="HQ phone"><input style={S.input} value={formatPhone(bucketForm.hqPhone||'')} onChange={e=>setBucketForm({...bucketForm,hqPhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
           <FRow label="Location"><input style={S.input} value={bucketForm.location||''} onChange={e=>setBucketForm({...bucketForm,location:e.target.value})} placeholder="Chicago, IL"/></FRow>
           <FRow label="Address"><input style={S.input} value={bucketForm.address||''} onChange={e=>setBucketForm({...bucketForm,address:e.target.value})} placeholder="123 Main St"/></FRow>
           <FRow label="Zip"><input style={S.input} value={bucketForm.zip||''} onChange={e=>setBucketForm({...bucketForm,zip:e.target.value})} placeholder="60601"/></FRow>
@@ -1574,7 +1583,9 @@ export default function CRM(){
           <FRow label="Company name *"><input style={S.input} value={bucketForm.company||''} onChange={e=>setBucketForm({...bucketForm,company:e.target.value})} placeholder="Acme Corp" autoFocus/></FRow>
           <FRow label="Contact name"><input style={S.input} value={bucketForm.contact||''} onChange={e=>setBucketForm({...bucketForm,contact:e.target.value})} placeholder="John Smith"/></FRow>
           <FRow label="Email"><input style={S.input} type="email" value={bucketForm.email||''} onChange={e=>setBucketForm({...bucketForm,email:e.target.value})} placeholder="john@company.com"/></FRow>
-          <FRow label="Phone"><input style={S.input} value={formatPhone(bucketForm.phone||'')} onChange={e=>setBucketForm({...bucketForm,phone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+          <FRow label="Direct phone"><input style={S.input} value={formatPhone(bucketForm.phone||'')} onChange={e=>setBucketForm({...bucketForm,phone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+          <FRow label="Mobile phone"><input style={S.input} value={formatPhone(bucketForm.mobilePhone||'')} onChange={e=>setBucketForm({...bucketForm,mobilePhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+          <FRow label="HQ phone"><input style={S.input} value={formatPhone(bucketForm.hqPhone||'')} onChange={e=>setBucketForm({...bucketForm,hqPhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
           <FRow label="Location"><input style={S.input} value={bucketForm.location||''} onChange={e=>setBucketForm({...bucketForm,location:e.target.value})} placeholder="Chicago, IL"/></FRow>
           <FRow label="Address"><input style={S.input} value={bucketForm.address||''} onChange={e=>setBucketForm({...bucketForm,address:e.target.value})} placeholder="123 Main St"/></FRow>
           <FRow label="Zip"><input style={S.input} value={bucketForm.zip||''} onChange={e=>setBucketForm({...bucketForm,zip:e.target.value})} placeholder="60601"/></FRow>
