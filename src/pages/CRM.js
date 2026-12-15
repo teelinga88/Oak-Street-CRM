@@ -398,7 +398,7 @@ export default function CRM(){
   const[af,setAf]=useState({});
   function openAccountModal(id=null){
     const a=id?accounts.find(x=>x.id===id):null;
-    setAf(a?{...a}:{name:'',industry:'',location:'',status:'Active',contact:'',email:'',phone:'',shipmentType:'',commodity:'',notes:'',rep:viewAsRep});
+    setAf(a?{...a}:{name:'',industry:'',location:'',status:'Active',contact:'',email:'',phone:'',mobilePhone:'',hqPhone:'',shipmentType:'',commodity:'',notes:'',rep:viewAsRep});
     setModal({type:'account',id});
   }
   async function saveAccount(){
@@ -423,7 +423,7 @@ export default function CRM(){
   function openDealModal(id=null){
     const d=id?deals.find(x=>x.id===id):null;
     const linkedAcct=d?.accountId?accounts.find(x=>x.id===d.accountId):null;
-    setDf(d?{...d,...(linkedAcct?{contact:linkedAcct.contact||'',email:linkedAcct.email||'',phone:linkedAcct.phone||'',address:linkedAcct.address||'',location:linkedAcct.location||'',zip:linkedAcct.zip||''}:{})}:{stage:'New Lead',source:'Cold Call',lostReason:'',activities:[]});
+    setDf(d?{...d,...(linkedAcct?{contact:linkedAcct.contact||'',email:linkedAcct.email||'',phone:linkedAcct.phone||'',mobilePhone:linkedAcct.mobilePhone||d.mobilePhone||'',hqPhone:linkedAcct.hqPhone||d.hqPhone||'',address:linkedAcct.address||'',location:linkedAcct.location||'',zip:linkedAcct.zip||''}:{})}:{stage:'New Lead',source:'Cold Call',lostReason:'',activities:[]});
     setDealCompany(d?.account||'');setIsNewProspect(false);setCompanySuggs([]);setModal({type:'deal',id});
   }
   function handleCompanyInput(val){
@@ -444,7 +444,7 @@ export default function CRM(){
       const oldStage=deals.find(x=>x.id===modal.id)?.stage;
       if(stage!==oldStage)activities.unshift({text:`Stage changed: ${oldStage} → ${stage}`,time:nowLabel()});
       if(accountId){
-        await updateAccount(accountId,{contact:df.contact||'',email:df.email||'',phone:df.phone||'',address:df.address||'',location:df.location||'',zip:df.zip||''});
+        await updateAccount(accountId,{contact:df.contact||'',email:df.email||'',phone:df.phone||'',mobilePhone:df.mobilePhone||'',hqPhone:df.hqPhone||'',address:df.address||'',location:df.location||'',zip:df.zip||''});
       }
       await updateDeal(modal.id,{...df,activities,newNote:null});
     }else{
@@ -455,7 +455,7 @@ export default function CRM(){
       activities.push({text:'Prospect added to pipeline',time:nowLabel()});
       await addDeal({
         account:accountName,accountId:null,stage,source:df.source,rep:viewAsRep,lostReason:'',activities,
-        contact:df.npContact||'',email:df.npEmail||'',phone:df.npPhone||'',location:df.npLocation||'',shipmentType:df.npShipmentType||'',
+        contact:df.npContact||'',email:df.npEmail||'',phone:df.npPhone||'',mobilePhone:df.npMobilePhone||'',hqPhone:df.npHqPhone||'',location:df.npLocation||'',shipmentType:df.npShipmentType||'',
       });
     }
     setModal(null);showToast('Prospect saved!');
@@ -480,7 +480,7 @@ export default function CRM(){
     }else{
       const newAcct=await addAccount({
         name:deal.account,industry:'',location:deal.location||'',status:'Active',
-        contact:deal.contact||'',email:deal.email||'',phone:deal.phone||'',
+        contact:deal.contact||'',email:deal.email||'',phone:deal.phone||'',mobilePhone:deal.mobilePhone||'',hqPhone:deal.hqPhone||'',
         rep:deal.rep||viewAsRep,shipmentType:'',commodity:'',notes:'',wonAt,
         activities:mergeActs([{text:'🎉 Closed Won — converted from pipeline',time:nowLabel()}],deal.activities),
       });
@@ -1179,7 +1179,9 @@ export default function CRM(){
                 <DetailSection title="Contact info">
                   {a.contact&&<DetailRow k="Contact" v={a.contact}/>}
                   {a.email&&<DetailRow k="Email" v={<EmailLink addr={a.email} style={{color:'#0C447C',textDecoration:'none'}}/>}/>}
-                  {a.phone&&<DetailRow k="Phone" v={formatPhone(a.phone)}/>}
+                  {a.phone&&<DetailRow k={a.mobilePhone||a.hqPhone?'Direct':'Phone'} v={formatPhone(a.phone)}/>}
+                  {a.mobilePhone&&<DetailRow k="Mobile" v={formatPhone(a.mobilePhone)}/>}
+                  {a.hqPhone&&<DetailRow k="HQ" v={formatPhone(a.hqPhone)}/>}
                   {a.address&&<DetailRow k="Address" v={a.address}/>}
                   {a.location&&<DetailRow k="Location" v={a.location}/>}
                   {a.zip&&<DetailRow k="Zip" v={a.zip}/>}
@@ -1220,9 +1222,9 @@ export default function CRM(){
                 <DetailSection title="Account info">
                   {(a?.contact||d.contact)&&<DetailRow k="Contact" v={a?.contact||d.contact}/>}
                   <DetailRow k="Email" v={(a?.email||d.email)?<EmailLink addr={a?.email||d.email} style={{color:'#0C447C',textDecoration:'none'}}/>:<span style={{color:'#bbb'}}>Not set — click Edit prospect to add</span>}/>
-                  {(a?.phone||d.phone)&&<DetailRow k={d.mobilePhone||d.hqPhone?'Direct':'Phone'} v={formatPhone(a?.phone||d.phone)}/>}
-                  {d.mobilePhone&&<DetailRow k="Mobile" v={formatPhone(d.mobilePhone)}/>}
-                  {d.hqPhone&&<DetailRow k="HQ" v={formatPhone(d.hqPhone)}/>}
+                  {(a?.phone||d.phone)&&<DetailRow k={(a?.mobilePhone||d.mobilePhone||a?.hqPhone||d.hqPhone)?'Direct':'Phone'} v={formatPhone(a?.phone||d.phone)}/>}
+                  {(a?.mobilePhone||d.mobilePhone)&&<DetailRow k="Mobile" v={formatPhone(a?.mobilePhone||d.mobilePhone)}/>}
+                  {(a?.hqPhone||d.hqPhone)&&<DetailRow k="HQ" v={formatPhone(a?.hqPhone||d.hqPhone)}/>}
                   {a?.shipmentType&&<DetailRow k="Shipment Type" v={a.shipmentType}/>}
                   {d.address&&<DetailRow k="Address" v={d.address}/>}
                   {(a?.location||d.location)&&<DetailRow k="Location" v={a?.location||d.location}/>}
@@ -1324,7 +1326,9 @@ export default function CRM(){
                   <DetailSection title="Contact info">
                     {a.contact&&<DetailRow k="Contact" v={a.contact}/>}
                     {a.email&&<DetailRow k="Email" v={<EmailLink addr={a.email} style={{color:'#0C447C',textDecoration:'none'}}/>}/>}
-                    {a.phone&&<DetailRow k="Phone" v={formatPhone(a.phone)}/>}
+                    {a.phone&&<DetailRow k={a.mobilePhone||a.hqPhone?'Direct':'Phone'} v={formatPhone(a.phone)}/>}
+                    {a.mobilePhone&&<DetailRow k="Mobile" v={formatPhone(a.mobilePhone)}/>}
+                    {a.hqPhone&&<DetailRow k="HQ" v={formatPhone(a.hqPhone)}/>}
                     {a.address&&<DetailRow k="Address" v={a.address}/>}
                     {a.location&&<DetailRow k="Location" v={a.location}/>}
                     {a.zip&&<DetailRow k="Zip" v={a.zip}/>}
@@ -1470,7 +1474,9 @@ export default function CRM(){
           <FRow label="Status"><select style={S.input} value={af.status||'Active'} onChange={e=>setAf({...af,status:e.target.value})}>{ACCT_STATUSES.map(s=><option key={s}>{s}</option>)}</select></FRow>
           <FRow label="Primary contact"><input style={S.input} value={af.contact||''} onChange={e=>setAf({...af,contact:e.target.value})} placeholder="John Smith"/></FRow>
           <FRow label="Email"><input style={S.input} type="email" value={af.email||''} onChange={e=>setAf({...af,email:e.target.value})} placeholder="john@company.com"/></FRow>
-          <FRow label="Phone"><input style={S.input} value={formatPhone(af.phone||'')} onChange={e=>setAf({...af,phone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+          <FRow label="Direct phone"><input style={S.input} value={formatPhone(af.phone||'')} onChange={e=>setAf({...af,phone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+          <FRow label="Mobile phone"><input style={S.input} value={formatPhone(af.mobilePhone||'')} onChange={e=>setAf({...af,mobilePhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+          <FRow label="HQ phone"><input style={S.input} value={formatPhone(af.hqPhone||'')} onChange={e=>setAf({...af,hqPhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
           <FRow label="Shipment Type"><input style={S.input} value={af.shipmentType||''} onChange={e=>setAf({...af,shipmentType:e.target.value})} placeholder="FTL Dry Van, LTL, Reefer"/></FRow>
           <FRow label="Commodity"><input style={S.input} value={af.commodity||''} onChange={e=>setAf({...af,commodity:e.target.value})} placeholder="General freight"/></FRow>
           <FRow label="Notes"><textarea style={{...S.input,minHeight:60,resize:'vertical'}} value={af.notes||''} onChange={e=>setAf({...af,notes:e.target.value})} placeholder="Notes…"/></FRow>
@@ -1488,7 +1494,9 @@ export default function CRM(){
                   <div style={{fontSize:11,fontWeight:500,color:'#0C447C',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:10}}>📇 Account info</div>
                   <FRow label="Contact name"><input style={S.input} value={df.contact||''} onChange={e=>setDf({...df,contact:e.target.value})} placeholder="John Smith"/></FRow>
                   <FRow label="Email"><input style={S.input} type="email" value={df.email||''} onChange={e=>setDf({...df,email:e.target.value})} placeholder="john@company.com"/></FRow>
-                  <FRow label="Phone"><input style={S.input} value={formatPhone(df.phone||'')} onChange={e=>setDf({...df,phone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+                  <FRow label="Direct phone"><input style={S.input} value={formatPhone(df.phone||'')} onChange={e=>setDf({...df,phone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+                  <FRow label="Mobile phone"><input style={S.input} value={formatPhone(df.mobilePhone||'')} onChange={e=>setDf({...df,mobilePhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+                  <FRow label="HQ phone"><input style={S.input} value={formatPhone(df.hqPhone||'')} onChange={e=>setDf({...df,hqPhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
                   <FRow label="Address"><input style={S.input} value={df.address||''} onChange={e=>setDf({...df,address:e.target.value})} placeholder="123 Main St"/></FRow>
                   <FGrid>
                     <FRow label="City, State"><input style={S.input} value={df.location||''} onChange={e=>setDf({...df,location:e.target.value})} placeholder="Chicago, IL"/></FRow>
@@ -1511,7 +1519,9 @@ export default function CRM(){
                   <div style={{fontSize:11,fontWeight:500,color:'#0C447C',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:10}}>👤 Prospect details (optional)</div>
                   <FRow label="Contact name"><input style={S.input} value={df.npContact||''} onChange={e=>setDf({...df,npContact:e.target.value})} placeholder="John Smith"/></FRow>
                   <FRow label="Email"><input style={S.input} type="email" value={df.npEmail||''} onChange={e=>setDf({...df,npEmail:e.target.value})} placeholder="john@company.com"/></FRow>
-                  <FRow label="Phone"><input style={S.input} value={formatPhone(df.npPhone||'')} onChange={e=>setDf({...df,npPhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+                  <FRow label="Direct phone"><input style={S.input} value={formatPhone(df.npPhone||'')} onChange={e=>setDf({...df,npPhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+                  <FRow label="Mobile phone"><input style={S.input} value={formatPhone(df.npMobilePhone||'')} onChange={e=>setDf({...df,npMobilePhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
+                  <FRow label="HQ phone"><input style={S.input} value={formatPhone(df.npHqPhone||'')} onChange={e=>setDf({...df,npHqPhone:formatPhone(e.target.value)})} placeholder="(555) 000-0000"/></FRow>
                   <FGrid>
                     <FRow label="City, State"><input style={S.input} value={df.npLocation||''} onChange={e=>setDf({...df,npLocation:e.target.value})} placeholder="Chicago, IL"/></FRow>
                     <FRow label="Industry"><input style={S.input} value={df.npIndustry||''} onChange={e=>setDf({...df,npIndustry:e.target.value})} placeholder="Manufacturing"/></FRow>
