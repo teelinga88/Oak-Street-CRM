@@ -517,8 +517,7 @@ export default function CRM(){
   const[logState,setLogState]=useState({type:'Call',text:''});
   function openLogModal(accountId,followupId=null,dealId=null){setLogState({accountId,followupId,dealId,type:'Call',text:''});setModal({type:'log'});}
   async function saveLog(){
-    if(!logState.text?.trim()){showToast('Description required');return;}
-    const entry={text:`[${logState.type}] ${logState.text.trim()}`,time:nowLabel()};
+    const entry={text:`[${logState.type}]${logState.text?.trim()?' '+logState.text.trim():''}`,time:nowLabel()};
     const fu=logState.followupId?followups.find(x=>x.id===logState.followupId):null;
     const dealId=logState.dealId||fu?.dealId||null;
     const d=dealId?deals.find(x=>x.id===dealId):null;
@@ -915,7 +914,7 @@ export default function CRM(){
                           updateLead(lead.id,{attempts:(lead.attempts||0)+1,notes});showToast('Attempt logged');
                         }}>📵 Attempted</button>
                         <button style={{...S.btnPrimary,flex:1,justifyContent:'center',fontSize:11}} onClick={async()=>{
-                          const note=window.prompt('What happened?');if(!note)return;
+                          const noteIn=window.prompt('What happened? (optional)');if(noteIn===null)return;const note=noteIn.trim()||'Contacted';
                           await deleteLead(lead.id);
                           // No Account gets created here — a cold call being
                           // contacted isn't a customer yet. Contact info rides
@@ -1566,7 +1565,7 @@ export default function CRM(){
       {modal?.type==='log'&&(
         <Modal title="Log activity" sub={logState.followupId?'Logging follow-up activity':'Log activity'} onClose={()=>setModal(null)} onSave={saveLog} saveLabel="Log activity">
           <FRow label="Activity type"><select style={S.input} value={logState.type} onChange={e=>setLogState({...logState,type:e.target.value})}>{ACT_TYPES.map(t=><option key={t}>{t}</option>)}</select></FRow>
-          <FRow label="Description *"><textarea style={{...S.input,minHeight:80,resize:'vertical'}} value={logState.text} onChange={e=>setLogState({...logState,text:e.target.value})} placeholder="e.g. Emailed John about FTL rates — he's reviewing with his team…" autoFocus/></FRow>
+          <FRow label="Description (optional)"><textarea style={{...S.input,minHeight:80,resize:'vertical'}} value={logState.text} onChange={e=>setLogState({...logState,text:e.target.value})} placeholder="Optional — e.g. Emailed John about FTL rates, he's reviewing with his team…" autoFocus/></FRow>
           {logState.followupId&&<div style={{fontSize:12,color:'#3B6D11',background:'#EAF3DE',padding:'8px 12px',borderRadius:8}}>✓ This follow-up will be marked as done after logging.</div>}
         </Modal>
       )}
